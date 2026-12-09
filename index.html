@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>캠퍼스 안내 챗봇</title>
+  <style>
+    :root { --navy: #173b83; --blue: #2457b8; --blue-soft: #edf3ff; --ink: #19243a; --muted: #68748b; --line: #e6eaf1; --surface: #ffffff; --page: #f4f6fb; --shadow: 0 14px 40px rgba(30, 49, 88, .09); }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--ink); font-family: Pretendard, "Noto Sans KR", "Malgun Gothic", sans-serif; }
+    .page { max-width: 1480px; margin: 0 auto; padding: 20px 24px 28px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 16px; }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-mark { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: white; background: linear-gradient(145deg, #2c66ce, #173b83); font-size: 20px; }
+    h1 { margin: 0; font-size: 24px; }
+    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .status { display: inline-flex; align-items: center; gap: 8px; color: #526078; font-size: 12px; background: white; border: 1px solid var(--line); padding: 8px 12px; border-radius: 999px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #28a66a; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(350px, .95fr); gap: 20px; align-items: start; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); overflow: hidden; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px 12px; }
+    .panel-title { font-size: 16px; font-weight: 800; }
+    .panel-help { color: var(--muted); font-size: 12px; }
+    .map-wrap { padding: 0 16px 12px; }
+    .map-stage { width: 100%; overflow: hidden; border-radius: 14px; background: #e9f0e4; }
+    .campus-map { display: block; width: 100%; height: auto; user-select: none; }
+    .place-list { padding: 4px 20px 18px; }
+    .place-list-title { margin: 4px 0 10px; font-size: 13px; font-weight: 800; color: #4c5870; }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip { border: 1px solid #dfe6f3; border-radius: 999px; padding: 7px 11px; color: #40516e; background: #fbfcff; font-size: 12px; cursor: pointer; transition: .15s; }
+    .chip:hover { color: var(--navy); border-color: #9db7ea; background: var(--blue-soft); }
+    .chat-panel { height: calc(100vh - 115px); min-height: 560px; max-height: 760px; display: flex; flex-direction: column; }
+    .chat-head { padding: 16px 20px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
+    .bot-id { display: flex; align-items: center; gap: 11px; }
+    .bot-avatar { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; color: white; background: linear-gradient(145deg,#3675dc,#173b83); font-size: 18px; }
+    .bot-name { font-weight: 800; font-size: 15px; }
+    .bot-caption { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .reset-btn { border: 1px solid var(--line); background: white; color: #65718a; border-radius: 10px; padding: 7px 10px; cursor: pointer; font-size: 12px; }
+    .messages { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .message { max-width: 90%; display: flex; flex-direction: column; gap: 4px; }
+    .message.bot { align-self: flex-start; }
+    .message.user { align-self: flex-end; align-items: flex-end; }
+    .sender { font-size: 10px; color: #8993a6; padding: 0 4px; }
+    .bubble { white-space: pre-line; line-height: 1.6; font-size: 13px; padding: 10px 13px; border-radius: 14px; }
+    .bot .bubble { background: #f0f4fb; color: #293750; }
+    .user .bubble { background: var(--blue); color: white; }
+    .quick-area { border-top: 1px solid var(--line); padding: 11px 15px 8px; background: #fafbfe; flex-shrink: 0; }
+    .quick-label { margin: 0 0 7px 2px; color: #68748b; font-size: 11px; font-weight: 700; }
+    .quick-prompts { display: flex; flex-wrap: wrap; gap: 6px; }
+    .quick { border: 1px solid #d5e0f2; background: white; border-radius: 999px; color: #314873; padding: 6px 10px; font-size: 11.5px; cursor: pointer; transition: .15s; }
+    .quick:hover { background: var(--blue-soft); color: var(--navy); border-color: #9db7ea; }
+    .composer { display: flex; gap: 8px; padding: 10px 15px 14px; background: white; flex-shrink: 0; }
+    .composer input { flex: 1; border: 1px solid #dfe5ef; border-radius: 12px; padding: 11px 13px; outline: none; font-size: 13px; }
+    .send-btn { width: 42px; height: 42px; border: 0; border-radius: 12px; color: white; background: var(--blue); font-size: 17px; cursor: pointer; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .chat-panel { height: 620px; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">⌖</div>
+        <div>
+          <h1>캠퍼스 안내 챗봇</h1>
+          <p class="subtitle">서울신학대학교 · 경기도 부천시 호현로489번길 52</p>
+        </div>
+      </div>
+      <div class="status"><span class="status-dot" id="statusDot"></span> <span id="statusText">캠퍼스 안내 모드</span></div>
+    </header>
+    <section class="layout">
+      <section class="panel">
+        <div class="panel-head"><div class="panel-title">학교 안내 지도</div><div class="panel-help">아래 버튼으로 건물을 선택해 보세요</div></div>
+        <div class="map-wrap">
+          <div class="map-stage">
+            <img class="campus-map" alt="캠퍼스 지도" src="/campus-map" />
+          </div>
+        </div>
+        <div class="place-list"><div class="place-list-title">건물 빠른 선택</div><div class="chips" id="placeChips"></div></div>
+      </section>
+      <section class="panel chat-panel">
+        <div class="chat-head">
+          <div class="bot-id">
+            <div class="bot-avatar">✦</div>
+            <div><div class="bot-name">캠퍼스 도우미</div><div class="bot-caption">stu.ac.kr 연동 학교 종합 안내</div></div>
+          </div>
+          <button class="reset-btn" id="resetChat" type="button">대화 초기화</button>
+        </div>
+        <div class="messages" id="messages">
+          <div class="message bot">
+            <div class="sender">캠퍼스 도우미</div>
+            <div class="bubble">안녕하세요! 서울신학대학교 캠퍼스 안내 도우미입니다. 😊
+아래 추천 질문을 누르거나 공지사항·학사일정·교통편·건물 정보를 자유롭게 질문해 주세요!</div>
+          </div>
+        </div>
+        <div class="quick-area">
+          <p class="quick-label">이렇게 질문해 보세요</p>
+          <div class="quick-prompts">
+            <button class="quick" type="button">최신 공지사항 알려줘</button>
+            <button class="quick" type="button">소사역에서 학교 가는 교통편 알려줘</button>
+            <button class="quick" type="button">학교 전화번호 알려줘</button>
+           
+          </div>
+        </div>
+        <form class="composer" id="chatForm">
+          <input id="userInput" type="text" autocomplete="off" placeholder="건물, 공지사항, 학사일정, 교통편 등을 입력하세요" />
+          <button class="send-btn" type="submit">➤</button>
+        </form>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const places = [
+      { name: "김종호 생활관", position: "캠퍼스 최북단(좌상단) 언덕 위", keywords: ["김종호 생활관", "남자 기숙사", "생활관", "기숙사"], info: "캠퍼스 북쪽 언덕 위에 자리한 대학원생 기숙사입니다." },
+      { name: "이성봉 기념관", position: "캠퍼스 좌상단", keywords: ["이성봉 기념관", "대학원", "성봉강당"], info: "대학원 강의실, 연구실 및 성봉강당이 위치한 건물입니다." },
+      { name: "우석 기념관", position: "캠퍼스 서쪽", keywords: ["우석 기념관", "우석교육관", "세미나실"], info: "다양한 강의실과 세미나실, 교수 연구실이 있는 건물입니다." },
+      { name: "백주년 기념관", position: "캠퍼스 좌하단", keywords: ["백주년 기념관", "100주년 기념관", "도서관", "열람실"], info: "중앙도서관과 열람실, 대형 강의실,카페 등을 갖춘 복합 건물입니다." },
+      { name: "이명직 기념관", position: "캠퍼스 중앙 상단", keywords: ["이명직 기념관", "학생회관", "동아리", "학생식당"], info: "동아리방,학보사 등 학생 자치 공간 및 편의시설이 모인 학생회관입니다." },
+      { name: "이명헌 기념관", position: "캠퍼스 중앙", keywords: ["이명헌 기념관", "학생상담센터", "라운지"], info: "학생상담센터, 학생라운지 등이 위치한 학생 복지 건물입니다." },
+      { name: "다올관", position: "이명직 기념관과 길보른 생활관 사이", keywords: ["다올관"], info: "구 학생회관 건물로 실용음악과 실습실로 사용되는 건물입니다." },
+      { name: "길보른 생활관", position: "캠퍼스 우상단", keywords: ["길보른 생활관", "여자 기숙사", "생활관", "기숙사"], info: "캠퍼스 동북쪽에 위치한 여학생 생활관(기숙사)입니다." },
+      { name: "퍼거슨 생활관", position: "크레스기 기념관 위쪽", keywords: ["퍼거슨 생활관", "생활관", "기숙사"], info: "캠퍼스 중심부 인근에 위치한 남학생 생활관입니다." },
+      { name: "크레스기 기념관", position: "캠퍼스 중앙 우측", keywords: ["크레스기 기념관", "본관", "총장실", "교무처", "입학처"], info: "총장실, 교무처, 입학처 등 대학 본부 행정 부서가 있는 본관입니다." },
+      { name: "성결인의 집", position: "캠퍼스 우상단 끝", keywords: ["성결인의 집", "대강당", "채플", "체육관", "카페"], info: "대규모 집회, 채플, 다양한 행사가 열리는 대형 복합관입니다." },
+      { name: "풋살장", position: "성결인의 집 아래쪽", keywords: ["풋살장", "풋살", "체육시설"], info: "야외 풋살 및 체육 활동을 즐길 수 있는 공간입니다." },
+      { name: "농구장", position: "풋살장 아래쪽", keywords: ["농구장", "농구", "체육시설"], info: "야외 농구 경기를 즐길 수 있는 체육 시설입니다." },
+      { name: "교육복지센터", position: "정문 위쪽", keywords: ["교육복지센터", "복지센터"], info: "학생 복지와 교육 지원 시설로 평생 교육원이 자리한 건물입니다." },
+      { name: "정문", position: "캠퍼스 우하단 입구", keywords: ["정문", "입구", "버스정류장"], info: "서울신학대학교의 주 출입구입니다." }
+    ];
+
+    const AI_API_ENDPOINT = "http://127.0.0";
+    const messages = document.getElementById("messages");
+    const userInput = document.getElementById("userInput");
+    const chips = document.getElementById("placeChips");
+    const statusText = document.getElementById("statusText");
+    const statusDot = document.getElementById("statusDot");
+    let selectedPlaceName = "";
+
+    function updateStatus(text, ok = true) {
+      statusText.textContent = text;
+      statusDot.style.background = ok ? "#28a66a" : "#d97706";
+    }
+
+    function addMessage(text, sender = "bot") {
+      const wrap = document.createElement("div");
+      wrap.className = `message ${sender}`;
+      wrap.innerHTML = `<div class="sender">${sender === "bot" ? "캠퍼스 도우미" : "나"}</div><div class="bubble"></div>`;
+      wrap.querySelector(".bubble").textContent = text;
+      messages.appendChild(wrap);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    
+        async function getAnswer(question) {
+      try {
+        const res = await fetch("/api/campus-chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, selectedPlace: selectedPlaceName || null, places })
+        });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        updateStatus("백엔드 연동 모드", true);
+        return data.answer;
+      } catch (err) {
+        console.error("연동 오류:", err);
+        updateStatus("오프라인 백업 모드", false);
+        const found = places.find(p => question.includes(p.name));
+        return found
+          ? `📍 [${found.name}] (${found.position})\n${found.info}`
+          : `연결 오류(${err.message}): 서버 터미널 로그를 확인해 주세요.`;
+      }
+    }
+
+ async function sendQuestion(question, isPlaceClick = false) {
+   const trimmed = question.trim();
+   if (!trimmed) return;
+   if (!isPlaceClick) {
+     selectedPlaceName = "";
+   }
+   addMessage(trimmed, "user");
+   userInput.value = "";
+   const waiting = document.createElement("div");
+   waiting.className = "message bot";
+   waiting.innerHTML = '<div class="sender">캠퍼스 도우미</div><div class="bubble">학교 정보를 확인하고 있어요…</div>';
+   messages.appendChild(waiting);
+   messages.scrollTop = messages.scrollHeight;
+   waiting.querySelector(".bubble").textContent = await getAnswer(trimmed);
+   messages.scrollTop = messages.scrollHeight;
+ }
+
+ function selectPlace(name) {
+   selectedPlaceName = name;
+   sendQuestion(`${name} 소개해 줘`, true);
+ }
+
+    
+    chips.innerHTML = "";
+    places.forEach(p => {
+      const b = document.createElement("button");
+      b.className = "chip"; b.type = "button"; b.textContent = p.name;
+      b.addEventListener("click", () => selectPlace(p.name));
+      chips.appendChild(b);
+    });
+    document.getElementById("chatForm").addEventListener("submit", e => { e.preventDefault(); sendQuestion(userInput.value); });
+    document.querySelectorAll(".quick").forEach(b => b.addEventListener("click", () => sendQuestion(b.textContent)));
+    document.getElementById("resetChat").addEventListener("click", () => {
+      messages.innerHTML = ""; selectedPlaceName = "";
+      addMessage("대화를 초기화했어요. 아래 추천 질문을 누르거나 공지사항·학사일정·교통편을 질문해 주세요.");
+    });
+  </script>
+</body>
+</html>
